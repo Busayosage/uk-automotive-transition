@@ -76,4 +76,18 @@ The Azure SQL blocker was investigated with the subscription's SQL capability AP
 | Scheduled runs | not yet verified | timer trigger deployed; results still to be read from `etl.load_run` (trigger_type = timer) |
 | Power BI refresh | 2026-12-09, Power BI Desktop | passed — all five Azure SQL queries refreshed without errors after a single-address client firewall rule was added; values matched after save, close and reopen (538,867 UK, 147,185 BEV, 16,434 BYD for 2026 Q2) |
 
+### Load-safety fixes (9 December 2026, review of PR #1)
+
+Three review findings were fixed in `loader.py`, `validate.py` and `001_schema.sql`:
+
+| Finding | Fix |
+|---|---|
+| A failed load could be recorded as loaded and then skipped for good | `etl.source_file` is written inside the promotion transaction; promotion and the 12 reconciliation checks commit together or roll back together |
+| A partial CSV could replace the report data | completeness rules (trailing newline, full make × fuel grid per quarter, coverage from 2019 Q1, benchmark quarters present), a guard against files smaller than the current data, and a staged-row-count check in `etl.usp_promote` |
+| Overlapping runs could delete each other's staging rows | staging rows are deleted only by their own `run_id`; promotions are serialised with an application lock; a second run with the same file records `skipped_duplicate` |
+
+Tests: `azure_pipeline/tests` — 21 passed (9 validator + 12 SQL integration tests) on SQL Server 2022 with ODBC Driver 18, using the real prepared source file (SHA-256 `231334e4…6c6e5b`). The same 12 integration scenarios run against the PR #1 code failed, for example a failed promotion left a "loaded" record (file never retried), a file missing all of 2026 Q2 (23,954 rows) was loaded, and two overlapping runs caused a reconciliation failure or a primary-key error.
+
+**Not yet deployed:** the Azure Function App and database still run the 8 December code. Deploying these fixes (re-running `001_schema.sql` and publishing the function package) is a separate step.
+
 The deployment commands are in [azure_pipeline/infra/deploy.sh](../azure_pipeline/infra/deploy.sh). Free trial credit for the subscription expires on 11 December 2026; see [azure_pipeline/docs/AZURE_COSTS_AND_DECISION.md](../azure_pipeline/docs/AZURE_COSTS_AND_DECISION.md).

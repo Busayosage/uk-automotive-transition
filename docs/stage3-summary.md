@@ -47,6 +47,7 @@ These are descriptive registration, stock and provision figures. They do not sho
 | Manual loads (first load, repeat-load skip, bad-file rejection, 12 reconciliation checks) | Verified 8 Dec 2026 — see [azure-implementation.md](azure-implementation.md#stage-3-azure-sql-pipeline-8-december-2026) |
 | Power BI Desktop refresh from Azure SQL | **Verified 9 Dec 2026**: all five Azure SQL queries refreshed without errors; after save, close and reopen the 2026 Q2 Executive Overview showed 538,867 UK registrations, 147,185 battery-electric and 16,434 BYD, with trend, peer and fuel-mix charts populated |
 | Scheduled (timer) Azure loads | **Not yet verified** — deployed, run results not yet read from `etl.load_run` |
+| Load-safety fixes (retryable failures, partial-file rejection, separate staging for overlapping runs) | Fixed and tested 9 Dec 2026 (21 tests passed on SQL Server 2022); **not yet deployed to Azure** |
 | Research CSV tables | Still read from local files; moving them to private Blob storage is pending |
 | Power BI service publication and scheduled refresh | Not yet done |
 
