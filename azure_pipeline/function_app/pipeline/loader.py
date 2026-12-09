@@ -57,8 +57,11 @@ def sql_connect(credential, retries: int = 6):
     raise last
 
 
-def _reconcile(cur, run_id, vr) -> list[tuple[str, float, float, bool]]:
-    """Compare the promoted SQL tables with the totals computed from the source file."""
+def _reconcile(cur, vr) -> list[tuple[str, float, float, bool]]:
+    """Compare the promoted SQL tables with the totals computed from the source file.
+
+    Runs inside the promotion transaction, so it sees the new data before anyone else does.
+    """
     checks = []
 
     def add(name, expected, actual):
@@ -87,30 +90,92 @@ def _reconcile(cur, run_id, vr) -> list[tuple[str, float, float, bool]]:
     add("dim_quarter_rows", len(vr.quarter_totals), cur.fetchone()[0])
 
     for q, (t, b) in BENCHMARKS.items():
-        if q in sql_q:
-            add(f"benchmark_{q.replace(' ', '_')}_total", t, sql_q[q][0])
-            add(f"benchmark_{q.replace(' ', '_')}_bev", b, sql_q[q][1])
-
-    for name, exp, act, ok in checks:
-        cur.execute("INSERT INTO etl.reconciliation (run_id, check_name, expected, actual, passed) VALUES (?,?,?,?,?)",
-                    run_id, name, exp, act, 1 if ok else 0)
+        actual_t, actual_b = sql_q.get(q, (-1, -1))
+        add(f"benchmark_{q.replace(' ', '_')}_total", t, actual_t)
+        add(f"benchmark_{q.replace(' ', '_')}_bev", b, actual_b)
     return checks
 
 
-def run(trigger_type: str = "timer") -> dict:
-    from azure.storage.blob import BlobServiceClient
+def _write_checks(cur, run_id, checks):
+    for name, exp, act, ok in checks:
+        cur.execute("INSERT INTO etl.reconciliation (run_id, check_name, expected, actual, passed) VALUES (?,?,?,?,?)",
+                    run_id, name, exp, act, 1 if ok else 0)
 
-    credential = _credential()
-    blob_service = BlobServiceClient(os.environ["STORAGE_ACCOUNT_URL"], credential=credential)
-    container = blob_service.get_container_client(os.environ.get("SOURCE_CONTAINER", "source"))
+
+def _event(cur, run_id, blob_name, sha256, decision, reason, rows):
+    cur.execute("INSERT INTO etl.file_event (run_id, blob_name, sha256, decision, reason, rows_read, event_utc) "
+                "VALUES (?,?,?,?,?,?,?)", run_id, blob_name, sha256, decision, (reason or "")[:2000], rows, _utc())
+
+
+def _quarter_key(q: str) -> int:
+    return int(q[:4]) * 4 + int(q[-1]) - 1
+
+
+def _shrink_reason(cur, vr) -> str | None:
+    """Reject a file that would replace the current report data with less data.
+
+    A valid-looking but incomplete export (for example one that lost whole makes or the
+    latest quarter) must not silently shrink the report. Set ALLOW_SMALLER_FILE=true for a
+    deliberate one-off reload of a smaller file.
+    """
+    if os.environ.get("ALLOW_SMALLER_FILE", "").lower() == "true":
+        return None
+    cur.execute("SELECT row_count, quarter_min, quarter_max, blob_name FROM etl.source_file WHERE is_current = 1")
+    cur_row = cur.fetchone()
+    if not cur_row:
+        return None
+    rows, qmin, qmax, name = cur_row
+    problems = []
+    if len(vr.rows) < rows:
+        problems.append(f"{len(vr.rows)} rows vs {rows} in the current data")
+    if _quarter_key(vr.quarter_max) < _quarter_key(qmax.strip()):
+        problems.append(f"ends at {vr.quarter_max} vs {qmax.strip()}")
+    if _quarter_key(vr.quarter_min) > _quarter_key(qmin.strip()):
+        problems.append(f"starts at {vr.quarter_min} vs {qmin.strip()}")
+    if problems:
+        return f"partial file: smaller than the current report data ({name}): " + "; ".join(problems)
+    return None
+
+
+def _quarantine(container, blob_name, data, run_id) -> str:
+    target = f"{QUARANTINE_PREFIX}{run_id}/{blob_name}"
+    container.get_blob_client(target).upload_blob(data, overwrite=True)
+    try:
+        container.delete_blob(blob_name)
+    except Exception as exc:  # already moved by an overlapping run
+        if type(exc).__name__ != "ResourceNotFoundError":
+            raise
+    return target
+
+
+def _cleanup_staging(cur, run_id=None):
+    """Delete this run's staged rows, or (run_id=None) rows left by runs that are no longer active."""
+    if run_id is not None:
+        cur.execute("DELETE FROM stg.first_registrations WHERE run_id = ?", run_id)
+        return
+    cur.execute("DELETE s FROM stg.first_registrations s LEFT JOIN etl.load_run r ON r.run_id = s.run_id "
+                "WHERE r.run_id IS NULL OR r.status <> 'running' OR r.started_utc < DATEADD(hour, -2, SYSUTCDATETIME())")
+
+
+def run(trigger_type: str = "timer", container=None, conn=None, hooks=None) -> dict:
+    """One pipeline run. `container`, `conn` and `hooks` are for tests; Azure uses the defaults."""
+    hooks = hooks or {}
+    if container is None:
+        from azure.storage.blob import BlobServiceClient
+        credential = _credential()
+        blob_service = BlobServiceClient(os.environ["STORAGE_ACCOUNT_URL"], credential=credential)
+        container = blob_service.get_container_client(os.environ.get("SOURCE_CONTAINER", "source"))
+    own_conn = conn is None
+    if own_conn:
+        conn = sql_connect(_credential())
 
     run_id = uuid.uuid4()
     summary = {"run_id": str(run_id), "trigger_type": trigger_type, "files": []}
-    conn = sql_connect(credential)
     conn.autocommit = True
     cur = conn.cursor()
     cur.execute("INSERT INTO etl.load_run (run_id, trigger_type, started_utc, status) VALUES (?,?,?,'running')",
                 run_id, trigger_type, _utc())
+    _cleanup_staging(cur)
 
     seen = loaded = skipped = rejected = 0
     messages = []
@@ -119,58 +184,85 @@ def run(trigger_type: str = "timer") -> dict:
                        key=lambda b: b.last_modified)
         for blob in blobs:
             seen += 1
-            data = container.download_blob(blob.name).readall()
+            try:
+                data = container.download_blob(blob.name).readall()
+            except Exception as exc:
+                if type(exc).__name__ == "ResourceNotFoundError":  # moved by an overlapping run
+                    seen -= 1
+                    continue
+                raise
             vr = validate_bytes(data)
 
             cur.execute("SELECT first_run_id FROM etl.source_file WHERE sha256 = ?", vr.sha256)
             existing = cur.fetchone()
             if existing:
                 skipped += 1
-                cur.execute("INSERT INTO etl.file_event (run_id, blob_name, sha256, decision, reason, rows_read, event_utc) "
-                            "VALUES (?,?,?,'skipped_duplicate',?,?,?)",
-                            run_id, blob.name, vr.sha256, f"identical content already loaded by run {existing[0]}",
-                            len(vr.rows), _utc())
+                _event(cur, run_id, blob.name, vr.sha256, "skipped_duplicate",
+                       f"identical content already loaded by run {existing[0]}", len(vr.rows))
                 summary["files"].append({"blob": blob.name, "decision": "skipped_duplicate", "sha256": vr.sha256})
                 continue
 
-            if not vr.ok:
+            reason = vr.reason if not vr.ok else _shrink_reason(cur, vr)
+            if reason:
                 rejected += 1
-                target = f"{QUARANTINE_PREFIX}{run_id}/{blob.name}"
-                container.get_blob_client(target).upload_blob(data, overwrite=True)
-                container.delete_blob(blob.name)
-                cur.execute("INSERT INTO etl.file_event (run_id, blob_name, sha256, decision, reason, rows_read, event_utc) "
-                            "VALUES (?,?,?,'rejected',?,?,?)",
-                            run_id, blob.name, vr.sha256, f"{vr.reason} | moved to {target}", len(vr.rows), _utc())
-                summary["files"].append({"blob": blob.name, "decision": "rejected", "reason": vr.reason, "moved_to": target})
+                target = _quarantine(container, blob.name, data, run_id)
+                _event(cur, run_id, blob.name, vr.sha256, "rejected", f"{reason} | moved to {target}", len(vr.rows))
+                summary["files"].append({"blob": blob.name, "decision": "rejected", "reason": reason, "moved_to": target})
                 messages.append(f"rejected {blob.name}")
                 continue
 
-            # Stage, promote in one transaction, then reconcile.
-            cur.fast_executemany = True
+            # 1. Stage this run's rows (tagged with run_id; other runs' rows are never touched).
             conn.autocommit = False
-            cur.execute("DELETE FROM stg.first_registrations")
+            cur.fast_executemany = True
             cur.executemany("INSERT INTO stg.first_registrations (run_id, make, fuel, quarter, first_registrations) VALUES (?,?,?,?,?)",
                             [(run_id, m, f, q, c) for (m, f, q, c) in vr.rows])
-            cur.execute("INSERT INTO etl.source_file (sha256, blob_name, blob_last_modified, byte_size, row_count, quarter_min, "
-                        "quarter_max, first_run_id, promoted_utc, is_current) VALUES (?,?,?,?,?,?,?,?,?,0)",
-                        vr.sha256, blob.name, blob.last_modified.replace(tzinfo=None, microsecond=0), vr.byte_size,
-                        len(vr.rows), vr.quarter_min, vr.quarter_max, run_id, _utc())
             conn.commit()
-            cur.execute("EXEC etl.usp_promote @run_id = ?, @sha256 = ?", run_id, vr.sha256)
-            conn.commit()
-            checks = _reconcile(cur, run_id, vr)
-            conn.commit()
-            conn.autocommit = True
-            failed = [c[0] for c in checks if not c[3]]
+            if "after_stage" in hooks:
+                hooks["after_stage"](run_id)
+
+            # 2. Promote + reconcile in ONE transaction; commit only if every check passes.
+            checks = []
+            try:
+                cur.execute("EXEC etl.usp_promote @run_id=?, @sha256=?, @expected_rows=?, @blob_name=?, "
+                            "@blob_last_modified=?, @byte_size=?, @quarter_min=?, @quarter_max=?",
+                            run_id, vr.sha256, len(vr.rows), blob.name,
+                            blob.last_modified.replace(tzinfo=None, microsecond=0), vr.byte_size,
+                            vr.quarter_min, vr.quarter_max)
+                outcome = cur.fetchone()[0]
+                if outcome == "already_loaded":
+                    conn.commit()
+                    conn.autocommit = True
+                    skipped += 1
+                    _event(cur, run_id, blob.name, vr.sha256, "skipped_duplicate",
+                           "identical content promoted by an overlapping run", len(vr.rows))
+                    summary["files"].append({"blob": blob.name, "decision": "skipped_duplicate", "sha256": vr.sha256})
+                    continue
+                if "before_reconcile" in hooks:
+                    hooks["before_reconcile"](run_id)
+                checks = _reconcile(cur, vr)
+                failed = [c[0] for c in checks if not c[3]]
+                if failed:
+                    raise RuntimeError(f"reconciliation failed: {failed}")
+                _write_checks(cur, run_id, checks)
+                _event(cur, run_id, blob.name, vr.sha256, "loaded", "reconciliation passed", len(vr.rows))
+                conn.commit()
+            except Exception as exc:
+                try:
+                    conn.rollback()  # previous report data and source_file stay as they were
+                except Exception:
+                    pass
+                conn.autocommit = True
+                if checks:
+                    _write_checks(cur, run_id, checks)
+                _event(cur, run_id, blob.name, vr.sha256, "failed",
+                       f"{type(exc).__name__}: {exc} | rolled back; file left in place for the next run", len(vr.rows))
+                raise
+            finally:
+                if not conn.autocommit:
+                    conn.autocommit = True
+                _cleanup_staging(cur, run_id)
             loaded += 1
-            cur.execute("INSERT INTO etl.file_event (run_id, blob_name, sha256, decision, reason, rows_read, event_utc) "
-                        "VALUES (?,?,?,'loaded',?,?,?)",
-                        run_id, blob.name, vr.sha256,
-                        "reconciliation passed" if not failed else f"reconciliation FAILED: {failed}", len(vr.rows), _utc())
-            summary["files"].append({"blob": blob.name, "decision": "loaded", "rows": len(vr.rows),
-                                     "reconciliation_failed": failed})
-            if failed:
-                raise RuntimeError(f"reconciliation failed: {failed}")
+            summary["files"].append({"blob": blob.name, "decision": "loaded", "rows": len(vr.rows)})
 
         status = ("no_files" if seen == 0 else "loaded" if loaded else "rejected" if rejected else "skipped")
     except Exception as exc:  # recorded, then re-raised so the Functions host marks the run failed
@@ -179,14 +271,21 @@ def run(trigger_type: str = "timer") -> dict:
         except Exception:
             pass
         conn.autocommit = True
+        try:
+            _cleanup_staging(cur, run_id)
+        except Exception:
+            pass
         status = "failed"
         messages.append(f"{type(exc).__name__}: {exc}"[:1500])
         _finish(cur, run_id, status, seen, loaded, skipped, rejected, messages)
+        if own_conn:
+            conn.close()
         raise
     _finish(cur, run_id, status, seen, loaded, skipped, rejected, messages)
     summary.update(status=status, files_seen=seen, files_loaded=loaded, files_skipped=skipped, files_rejected=rejected)
     log.info("pipeline run %s", summary)
-    conn.close()
+    if own_conn:
+        conn.close()
     return summary
 
 

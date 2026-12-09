@@ -1,8 +1,11 @@
 """Validation rules for the DfT/DVLA first-registrations source file.
 
 Pure Python (no pandas) so the same rules run in Azure Functions, in tests and on a laptop.
-The rules mirror prepare_registrations.py from Stage 1/2 and add schema, format and
-benchmark checks so a malformed or truncated file is rejected before it reaches SQL.
+The rules mirror prepare_registrations.py from Stage 1/2 and add schema, format,
+completeness and benchmark checks so a malformed or partial file is rejected before it
+reaches SQL. A partial file is caught in three independent ways: it does not end with a
+newline (cut mid-line), its make x fuel grid differs between quarters (cut mid-quarter),
+or it misses required coverage (cut before the benchmark quarters or the first quarter).
 """
 from __future__ import annotations
 
@@ -22,6 +25,8 @@ BENCHMARKS = {
     "2026 Q2": (538_867, 147_185),
 }
 BEV_LABEL = "Battery electric"
+# The series starts here; a file that starts later has lost its beginning.
+REQUIRED_FIRST_QUARTER = "2019 Q1"
 
 
 @dataclass
@@ -64,12 +69,15 @@ def validate_bytes(data: bytes) -> ValidationResult:
     except StopIteration:
         res.errors.append("file is empty")
         return res
+    if not text.endswith("\n"):
+        res.errors.append("file does not end with a newline: the last line may be cut off (partial upload)")
     header = [h.strip() for h in header]
     if header != EXPECTED_HEADER:
         res.errors.append(f"schema changed: expected columns {EXPECTED_HEADER}, found {header}")
         return res
 
     seen = set()
+    keys_by_quarter: dict[str, set] = {}
     for line_no, row in enumerate(reader, start=2):
         if not row or all(not c.strip() for c in row):
             continue
@@ -99,6 +107,7 @@ def validate_bytes(data: bytes) -> ValidationResult:
             res.errors.append(f"line {line_no}: duplicate key {key}")
             continue
         seen.add(key)
+        keys_by_quarter.setdefault(quarter, set()).add((make, fuel))
         count = int(value)
         res.rows.append((make, fuel, quarter, count))
         res.total += count
@@ -116,11 +125,23 @@ def validate_bytes(data: bytes) -> ValidationResult:
     if expected_span != len(quarters):
         res.errors.append(f"quarter coverage has gaps: {len(quarters)} quarters across a span of {expected_span}")
 
+    if _quarter_key(res.quarter_min) > _quarter_key(REQUIRED_FIRST_QUARTER):
+        res.errors.append(f"partial file: coverage starts at {res.quarter_min}, expected {REQUIRED_FIRST_QUARTER}")
+
+    # Every quarter must carry the same make x fuel grid (the prepared file includes zero rows).
+    all_keys = set().union(*keys_by_quarter.values())
+    short = {q: len(all_keys) - len(k) for q, k in keys_by_quarter.items() if len(k) != len(all_keys)}
+    if short:
+        sample = ", ".join(f"{q} (-{n})" for q, n in sorted(short.items(), key=lambda kv: _quarter_key(kv[0]))[:5])
+        res.errors.append(f"partial file: {len(short)} quarter(s) are missing make/fuel rows present in other quarters: {sample}")
+
     for q, (total, bev) in BENCHMARKS.items():
-        if q in res.quarter_totals:
-            actual = (res.quarter_totals[q], res.quarter_bev.get(q, 0))
-            if actual != (total, bev):
-                res.errors.append(f"benchmark {q}: expected total/BEV {total}/{bev}, found {actual[0]}/{actual[1]}")
+        if q not in res.quarter_totals:
+            res.errors.append(f"partial file: benchmark quarter {q} is missing")
+            continue
+        actual = (res.quarter_totals[q], res.quarter_bev.get(q, 0))
+        if actual != (total, bev):
+            res.errors.append(f"benchmark {q}: expected total/BEV {total}/{bev}, found {actual[0]}/{actual[1]}")
 
     res.ok = not res.errors
     return res
