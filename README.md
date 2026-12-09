@@ -12,7 +12,7 @@ Stage 3 keeps the approved Stage 2 design and adds a **More analysis** hub with 
 
 The DfT registration tables now load through Azure: private Blob storage → a scheduled Azure Function that validates the file in Python → Azure SQL (staging → reporting, one transaction) → Power BI. Re-loading the same file is skipped by SHA-256, invalid files are quarantined with the exact reasons, and each load writes 12 reconciliation checks. Code, SQL and deployment commands: [azure_pipeline](azure_pipeline/README.md). Evidence: [docs/azure-implementation.md](docs/azure-implementation.md#stage-3-azure-sql-pipeline-8-december-2026).
 
-**Power BI refresh from Azure SQL — verified 9 December 2026.** Power BI Desktop refreshed all five Azure SQL queries (`uk_quarterly`, `dim_quarter`, `brand_fuel_quarterly`, `pipeline_runs`, `pipeline_reconciliation`) without errors after a single-address client firewall rule was added. The project was saved, closed and reopened, and the 2026 Q2 Executive Overview still showed 538,867 UK first registrations, 147,185 battery-electric registrations and 16,434 BYD registrations, with the trend, peer and fuel-mix charts populated. **Scheduled (timer-triggered) Azure loads are deployed but not yet verified**, and the report has not yet been published with a scheduled refresh in the Power BI service.
+**Power BI refresh from Azure SQL — verified 9 December 2026.** Power BI Desktop refreshed all five Azure SQL queries (`uk_quarterly`, `dim_quarter`, `brand_fuel_quarterly`, `pipeline_runs`, `pipeline_reconciliation`) without errors after a single-address client firewall rule was added. The project was saved, closed and reopened, and the 2026 Q2 Executive Overview still showed 538,867 UK first registrations, 147,185 battery-electric registrations and 16,434 BYD registrations, with the trend, peer and fuel-mix charts populated. **Scheduled Azure loads verified:** `etl.load_run` shows eight timer runs every three hours from 8 Dec 15:16 to 9 Dec 12:16 UTC, each finding the loaded file and correctly skipping it (no failures). Load-safety fixes from the PR #1 review were deployed on 9 Dec 2026. The report has not yet been published with a scheduled refresh in the Power BI service.
 
 ### Stage 2 checkpoint
 
@@ -26,7 +26,7 @@ The downloadable PBIX below remains the preserved **Stage 1 baseline**. The Stag
 
 How is the UK car market shifting towards battery-electric vehicles, and how is BYD's registration presence changing?
 
-This project combines spreadsheet exploration, Python preparation, Azure Blob Storage, local SQL Server validation and Power BI reporting. Stage 3 adds Azure SQL and an Azure Function load; scheduled runs and service-side automated refresh are not yet verified. The first reporting milestone focuses on national BEV adoption, selected-brand registration comparisons and BYD's growth and fuel mix. Broader questions about JLR, Aston Martin, model-level comparisons and economic contribution remain outside the current dashboard's completed analysis.
+This project combines spreadsheet exploration, Python preparation, Azure Blob Storage, local SQL Server validation and Power BI reporting. Stage 3 adds Azure SQL and an Azure Function load; scheduled loads are verified; service-side automated refresh in Power BI is not yet set up. The first reporting milestone focuses on national BEV adoption, selected-brand registration comparisons and BYD's growth and fuel mix. Broader questions about JLR, Aston Martin, model-level comparisons and economic contribution remain outside the current dashboard's completed analysis.
 
 ### Work completed
 
@@ -38,7 +38,7 @@ This project combines spreadsheet exploration, Python preparation, Azure Blob St
 | Power BI | Preserved the Stage 1 baseline; developed the Stage 2 executive overview, redesigned detail pages, navigation and dynamic insights | Stage 1 PBIX included; Stage 2 documented, report files pending publication review |
 | Process mapping | Mapped the spreadsheet reporting workflow, including validation and review loops | Original editable map included unchanged |
 | Azure Blob | Created private source/reporting containers and manually uploaded the input CSV and three reporting CSVs | Completed as a storage step |
-| Azure SQL and automated loading | Region restriction resolved by deploying Azure SQL in Sweden Central; scheduled Blob → Python → Azure SQL loads with validation, quarantine and reconciliation | Deployed in Stage 3; manual loads and Power BI Desktop refresh verified; scheduled runs not yet verified (see azure_pipeline) |
+| Azure SQL and automated loading | Region restriction resolved by deploying Azure SQL in Sweden Central; scheduled Blob → Python → Azure SQL loads with validation, quarantine and reconciliation | Deployed in Stage 3; manual loads, scheduled timer runs and Power BI Desktop refresh verified (see azure_pipeline) |
 | Publication | Versioned the Stage 1 baseline and documented the Stage 2 checkpoint | Stage 2 release review in progress |
 
 ### Azure cloud storage and delivery architecture
