@@ -43,7 +43,7 @@ CREATE TABLE etl.file_event (
     run_id       UNIQUEIDENTIFIER NOT NULL,
     blob_name    NVARCHAR(400)    NOT NULL,
     sha256       CHAR(64)         NOT NULL,
-    decision     VARCHAR(20)      NOT NULL,   -- loaded | skipped_duplicate | rejected
+    decision     VARCHAR(20)      NOT NULL,   -- loaded | skipped_duplicate | rejected | failed
     reason       NVARCHAR(2000)   NULL,
     rows_read    INT              NULL,
     event_utc    DATETIME2(0)     NOT NULL
@@ -60,7 +60,8 @@ CREATE TABLE etl.reconciliation (
     CONSTRAINT pk_reconciliation PRIMARY KEY (run_id, check_name)
 );
 
-/* Staging: rows of the file currently being validated (cleared per run). */
+/* Staging: rows of each run, kept apart by run_id. A run only ever deletes its own rows, so
+   overlapping runs (timer + manual) cannot remove each other's staging data. */
 IF OBJECT_ID('stg.first_registrations') IS NULL
 CREATE TABLE stg.first_registrations (
     run_id               UNIQUEIDENTIFIER NOT NULL,
@@ -69,6 +70,10 @@ CREATE TABLE stg.first_registrations (
     quarter              CHAR(7)          NOT NULL,
     first_registrations  INT              NOT NULL
 );
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_stg_first_registrations_run'
+               AND object_id = OBJECT_ID('stg.first_registrations'))
+CREATE INDEX ix_stg_first_registrations_run ON stg.first_registrations (run_id);
 
 /* Reporting tables read by Power BI. Primary keys block duplicate facts. */
 IF OBJECT_ID('rpt.first_registrations') IS NULL
@@ -109,15 +114,53 @@ CREATE TABLE rpt.dim_quarter (
 );
 GO
 
-/* Promote a validated staging batch in one transaction. The previous good version stays until commit. */
+/* Promote one validated staging batch.
+
+   Called inside the loader's transaction: nothing here is permanent until the loader has
+   also reconciled the promoted tables and committed. If anything fails (an error here, a
+   reconciliation mismatch, a lost connection) the whole transaction rolls back, the
+   previous report data stays in place and no etl.source_file row is written, so the same
+   file is picked up again by the next run.
+
+   An exclusive application lock (held until the caller's transaction ends) serialises
+   promotions from overlapping runs. Outcome: 'promoted' or 'already_loaded' (another run
+   promoted the same content first). */
 CREATE OR ALTER PROCEDURE etl.usp_promote
-    @run_id UNIQUEIDENTIFIER,
-    @sha256 CHAR(64)
+    @run_id             UNIQUEIDENTIFIER,
+    @sha256             CHAR(64),
+    @expected_rows      INT,
+    @blob_name          NVARCHAR(400),
+    @blob_last_modified DATETIME2(0),
+    @byte_size          BIGINT,
+    @quarter_min        CHAR(7),
+    @quarter_max        CHAR(7)
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRANSACTION;
+
+    DECLARE @lock INT;
+    EXEC @lock = sp_getapplock @Resource = N'uk_automotive_promote', @LockMode = N'Exclusive',
+                               @LockOwner = N'Transaction', @LockTimeout = 120000;
+    IF @lock < 0
+        THROW 51000, 'could not obtain the promotion lock within 120 seconds', 1;
+
+    IF EXISTS (SELECT 1 FROM etl.source_file WHERE sha256 = @sha256)
+    BEGIN
+        DELETE FROM stg.first_registrations WHERE run_id = @run_id;
+        COMMIT TRANSACTION;
+        SELECT CAST('already_loaded' AS VARCHAR(20)) AS outcome;
+        RETURN;
+    END;
+
+    DECLARE @staged INT = (SELECT COUNT(*) FROM stg.first_registrations WHERE run_id = @run_id);
+    IF @staged <> @expected_rows
+    BEGIN
+        DECLARE @msg NVARCHAR(400) = CONCAT('partial staging batch: expected ', @expected_rows,
+                                            ' rows for this run, found ', @staged, '; report data not replaced');
+        THROW 51001, @msg, 1;
+    END;
 
     DELETE FROM rpt.first_registrations;
     INSERT INTO rpt.first_registrations (make, fuel, quarter, first_registrations, source_sha256, run_id)
@@ -149,11 +192,16 @@ BEGIN
            CAST(LEFT(quarter, 4) AS INT) * 10 + CAST(RIGHT(quarter, 1) AS INT)
     FROM stg.first_registrations WHERE run_id = @run_id;
 
+    /* Recorded only together with the promoted data: a failed load leaves no row, so it stays retryable. */
     UPDATE etl.source_file SET is_current = 0 WHERE is_current = 1;
-    UPDATE etl.source_file SET is_current = 1 WHERE sha256 = @sha256;
+    INSERT INTO etl.source_file (sha256, blob_name, blob_last_modified, byte_size, row_count, quarter_min,
+                                 quarter_max, first_run_id, promoted_utc, is_current)
+    VALUES (@sha256, @blob_name, @blob_last_modified, @byte_size, @expected_rows, @quarter_min,
+            @quarter_max, @run_id, SYSUTCDATETIME(), 1);
 
     DELETE FROM stg.first_registrations WHERE run_id = @run_id;
     COMMIT TRANSACTION;
+    SELECT CAST('promoted' AS VARCHAR(20)) AS outcome;
 END;
 GO
 
