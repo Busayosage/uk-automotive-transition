@@ -53,3 +53,27 @@ Local SQL Server was used to continue validation, modelling and reporting while 
 
 ## Publication boundary
 The screenshots include the storage resource name, container names, blob filenames and upload details. No access-key values, secret connection strings or subscription identifiers are shown. No deployment template or cloud automation script is presented as an implemented deliverable; the storage setup and uploads were manual.
+
+## Stage 3: Azure SQL pipeline (8 December 2026)
+
+The Azure SQL blocker was investigated with the subscription's SQL capability API. UK South and UK West returned "Subscriptions are restricted from provisioning in this region"; North Europe, West Europe, Germany West Central, Switzerland North, East US and East US 2 returned "Provisioning is restricted in this region". Sweden Central, France Central and Central US were available. The database was therefore deployed in **Sweden Central**; storage and compute remain in UK South.
+
+| Component | Resource | Configuration |
+|---|---|---|
+| Landing | `stukautoseun2026/source` (existing, private) | prepared DfT make/fuel/quarter CSV |
+| Scheduler and validation | Function App `func-ukauto-seun2026` (Python 3.11, Flex Consumption, UK South) | timer trigger, managed identity, no stored secrets |
+| Database | `sql-ukauto-seun2026/ukautomotive` (Sweden Central) | serverless free offer, auto-pause, Microsoft Entra-only sign-in |
+| Report | Stage 3 Power BI model | `brand_fuel_quarterly`, `uk_quarterly`, `dim_quarter` read from `rpt.*`; run log from `rpt.v_pipeline_status` |
+
+### Test evidence (recorded in Azure SQL `etl.*` tables)
+
+| Test | Run (UTC) | Result |
+|---|---|---|
+| First load | 2026-12-08 10:59, manual | 24,780 rows loaded; source SHA-256 `231334e4…6c6e5b` matches the local prepared file |
+| Repeat load | 2026-12-08 11:00, manual | identical file skipped; 24,780 rows and 0 duplicate keys remain |
+| Bad file | 2026-12-08 11:00, manual | rejected — "line 201: negative count -5; line 24782: duplicate key ('2021 Q2', 'AC', 'Petrol')"; moved to `source/quarantine/<run_id>/`; reporting tables unchanged |
+| Reconciliation | first load | 12 of 12 checks passed: rows, total (14,520,002), per-quarter totals and BEV, quarter count, duplicate keys, brand/fuel vs UK total, dimension rows, 2025 Q2 and 2026 Q2 benchmarks |
+| Scheduled runs | not yet verified | timer trigger deployed; results still to be read from `etl.load_run` (trigger_type = timer) |
+| Power BI refresh | 2026-12-09, Power BI Desktop | passed — all five Azure SQL queries refreshed without errors after a single-address client firewall rule was added; values matched after save, close and reopen (538,867 UK, 147,185 BEV, 16,434 BYD for 2026 Q2) |
+
+The deployment commands are in [azure_pipeline/infra/deploy.sh](../azure_pipeline/infra/deploy.sh). Free trial credit for the subscription expires on 11 December 2026; see [azure_pipeline/docs/AZURE_COSTS_AND_DECISION.md](../azure_pipeline/docs/AZURE_COSTS_AND_DECISION.md).
