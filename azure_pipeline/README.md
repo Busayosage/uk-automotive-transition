@@ -8,12 +8,16 @@ DfT/DVLA CSV ──► Blob: stukautoseun2026/source  (private, UK South)
                     ▼
               pipeline/validate.py   schema · labels · quarter format · integer, non-negative counts
                     │                duplicate keys · contiguous quarters · published benchmarks
+                    │                completeness: trailing newline · full make×fuel grid per quarter
+                    │                · starts 2019 Q1 · benchmark quarters present
+                    │  loader guard: not smaller than the current report data
           bad ──────┼──► source/quarantine/<run_id>/<file> + etl.file_event (reason)
           seen ─────┼──► skipped (same SHA-256 already promoted) + etl.file_event
                     ▼
               Azure SQL  sql-ukauto-seun2026 / ukautomotive  (Sweden Central, free offer, Entra-only)
-              stg.first_registrations ─► etl.usp_promote (one transaction) ─► rpt.* tables
-                    │                    etl.reconciliation: 12 source-vs-SQL checks per load
+              stg.first_registrations (rows tagged by run_id)
+                    │   ─► etl.usp_promote + 12 reconciliation checks, ONE transaction ─► rpt.* tables
+                    │      committed only if every check passes; etl.source_file written in the same commit
                     ▼
               Power BI (Stage 3 report): brand_fuel_quarterly, uk_quarterly, dim_quarter, pipeline_runs
 ```
@@ -40,16 +44,24 @@ Sweden Central, France Central and Central US returned *Available*. Sweden Centr
 
 ## Idempotency and failure handling
 
-* Each file is identified by SHA-256. A file whose hash is already in `etl.source_file` is skipped, so re-running the same source never duplicates facts.
+* Each file is identified by SHA-256. A file whose hash is in `etl.source_file` is skipped, so re-running the same source never duplicates facts.
+* **Failed loads stay retryable.** `etl.source_file` is written by `etl.usp_promote` inside the same transaction as the promoted data, and the loader runs the 12 reconciliation checks in that transaction before committing. A SQL error, a reconciliation mismatch or a lost connection rolls everything back: the previous report data stays, no "loaded" record is written, the file stays in `source/` and the next run tries it again. The failure is recorded in `etl.file_event` (`failed`) and failed checks in `etl.reconciliation`.
+* **Partial files are rejected before report data is replaced.** File level: the file must end with a newline, every quarter must contain the same make × fuel grid, coverage must start at 2019 Q1 and include the benchmark quarters, and the benchmark totals must match. Loader level: a file with fewer rows or a narrower quarter range than the current report data is rejected (override with `ALLOW_SMALLER_FILE=true` for a deliberate reload). SQL level: `etl.usp_promote` refuses a staging batch whose row count differs from the validated file.
+* **Overlapping runs keep their staging rows separate.** Staged rows carry the run's `run_id`; a run only deletes its own rows (plus rows left by runs that have finished or are more than two hours old). Promotions are serialised with an exclusive application lock held until commit; if two runs carry the same file, the second sees it was just promoted and records `skipped_duplicate`.
 * Primary keys on every reporting table block duplicate keys even if code changes.
-* Promotion runs in one transaction (`etl.usp_promote`); the previous good version stays until commit.
 * Invalid files are moved to `source/quarantine/<run_id>/` with the exact reasons in `etl.file_event`.
-* After each load, 12 reconciliation checks compare SQL with totals computed from the source file (row count, total, per-quarter totals and BEV, duplicate keys, brand-fuel vs UK total, dimension rows, published benchmarks).
 * A changed file (new hash) that passes validation is loaded as a new vintage; the benchmark checks stop a file that contradicts the published 2025 Q2/2026 Q2 totals.
 
 ## Tests
 
-`python -m pytest tests -q` — 9 validator tests using the real source file and deliberately broken inputs.
+```
+SOURCE_CSV=<prepared first-registrations CSV> \
+TEST_SQL_CONN="Driver={ODBC Driver 18 for SQL Server};Server=localhost;UID=sa;PWD=<local test password>;TrustServerCertificate=yes" \
+python -m pytest tests -q
+```
+
+* `tests/test_validate.py` — 9 validator tests using the real source file and deliberately broken inputs.
+* `tests/test_loader_sql.py` — 12 integration tests that run the real loader and `sql/001_schema.sql` against a SQL Server engine (a throwaway database it creates and drops; Blob storage is replaced by an in-memory container): failed-load retry (SQL error during promotion, reconciliation failure, crash after staging), partial files (cut at a line boundary, mid-line, mid-quarter, latest quarter missing, whole makes missing, short staging batch) and overlapping runs (different files, same file, active run's staging preserved). Skipped when `TEST_SQL_CONN` or `SOURCE_CSV` is not set.
 
 ## Cost controls
 
