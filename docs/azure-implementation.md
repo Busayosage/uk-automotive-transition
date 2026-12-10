@@ -90,4 +90,15 @@ Tests: `azure_pipeline/tests` — 21 passed (9 validator + 12 SQL integration te
 
 **Deployed 9 December 2026 (UTC):** from Cloud Shell, the PR branch (commit `4ab3298`) was cloned, `001_schema.sql` was re-applied (`etl.usp_promote` now has 8 parameters; staging index created; report data unchanged at 24,780 rows / 14,520,002) and the function package was published with a remote build (deployment `ad11648b…`, health check passed). Post-deployment manual run at 14:08 UTC: HTTP 200, the loaded file was skipped as a duplicate, report unchanged, staging empty, one current source file. A live partial-file test in Azure was not run (uploading a test file needs Blob write access); the scenario is covered by the integration tests.
 
+### Research files moved to Blob and Power BI refresh (10 December 2026)
+
+| Step | Result |
+|---|---|
+| Upload | 17 research CSVs uploaded to private Blob `reporting/stage3/` (07:40 UTC) |
+| Checksums | Each blob downloaded back in Cloud Shell (Entra sign-in, read-only) and checked with `sha256sum -c` against the local values: 17/17 OK, sizes identical (07:43 UTC) |
+| Power BI sources | 18 tables (22 references) changed from local `File.Contents` to `AzureStorage.BlobContents`; 0 local file sources remain |
+| Desktop refresh | Succeeded with an organisational-account Blob credential; saved 08:07, closed and reopened; 2026 Q2 figures unchanged |
+| Scheduled runs after the fixes | 6 timer runs, 9 Dec 15:16 to 10 Dec 06:16 UTC, all completed (file already loaded, skipped), no errors |
+| Power BI service publication | Not yet done |
+
 The deployment commands are in [azure_pipeline/infra/deploy.sh](../azure_pipeline/infra/deploy.sh). Free trial credit for the subscription expires on 11 December 2026; see [azure_pipeline/docs/AZURE_COSTS_AND_DECISION.md](../azure_pipeline/docs/AZURE_COSTS_AND_DECISION.md).

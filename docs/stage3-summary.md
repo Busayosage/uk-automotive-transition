@@ -1,6 +1,6 @@
 # Stage 3 technical summary
 
-Checkpoint: 9 December 2026. Stage 3 upgrades the approved Stage 2 report: the Stage 2 design and pages are kept, and new analysis is added behind a **More analysis** hub. The DfT registration tables now load through an Azure pipeline (Blob → Python validation → Azure SQL → Power BI); see [azure_pipeline/README.md](../azure_pipeline/README.md).
+Checkpoint: 10 December 2026. Stage 3 upgrades the approved Stage 2 report: the Stage 2 design and pages are kept, and new analysis is added behind a **More analysis** hub. The DfT registration tables now load through an Azure pipeline (Blob → Python validation → Azure SQL → Power BI); see [azure_pipeline/README.md](../azure_pipeline/README.md).
 
 ## Report structure (11 pages)
 
@@ -48,8 +48,10 @@ These are descriptive registration, stock and provision figures. They do not sho
 | Power BI Desktop refresh from Azure SQL | **Verified 9 Dec 2026**: all five Azure SQL queries refreshed without errors; after save, close and reopen the 2026 Q2 Executive Overview showed 538,867 UK registrations, 147,185 battery-electric and 16,434 BYD, with trend, peer and fuel-mix charts populated |
 | Scheduled (timer) Azure loads | **Verified** — 8 timer runs every 3 hours, 8 Dec 15:16 to 9 Dec 12:16 UTC, each skipping the already-loaded file; no failures |
 | Load-safety fixes (retryable failures, partial-file rejection, separate staging for overlapping runs) | Fixed and tested 9 Dec 2026 (21 tests passed on SQL Server 2022); **deployed to Azure 9 Dec 2026**, post-deployment run verified |
-| Research CSV tables | Still read from local files; moving them to private Blob storage is pending |
-| Power BI service publication and scheduled refresh | Not yet done |
+| Research CSV tables | **Done 10 Dec 2026** — 17 CSVs in private Blob `reporting/stage3/`, SHA-256 verified 17/17; 18 Power BI tables switched to Azure Blob; no local file sources |
+| Power BI Desktop refresh from Azure SQL + Blob | **Verified 10 Dec 2026** — refresh succeeded; saved, closed, reopened; 538,867 / 147,185 / 16,434 and all pages populated |
+| Scheduled loads after the load-safety deployment | **Verified** — 6 timer runs, 9 Dec 15:16 to 10 Dec 06:16 UTC, no errors |
+| Power BI service publication and scheduled refresh | **Not yet done** (Fabric Free sign-up pending) |
 
 ## Screenshots
 
