@@ -1,12 +1,14 @@
 # UK Automotive Transition process maps
 
-Read the maps in order to see how the project moved from manual reporting to a tested cloud load, and how the next analysis could run locally. Open a .drawio file in diagrams.net to edit it. Each preview below is an SVG.
+[Open the 3-page map in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FBusayosage%2Fuk-automotive-transition%2Fstage3-azure-pipeline%2Fprocess%2FUK_Automotive_Reporting_AS_IS.drawio) · [View the editable file on GitHub](UK_Automotive_Reporting_AS_IS.drawio)
+
+Use the tabs along the bottom to switch between the original drawing, the Stage 3 workflow and the proposed Stage 4 analysis. The draw.io link opens a copy. Save your edits and commit the revised file to keep GitHub up to date.
+
+On tabs 2 and 3, each horizontal lane groups related work. Follow the green arrows through the decisions. Orange arrows lead to corrections, and dashed arrows show where to retry.
 
 ## 1. Original AS-IS · Google Sheets
 
-[Open the original editable map](UK_Automotive_Reporting_AS_IS.drawio)
-
-The analyst extracted the CSV, checked the data, built UK and brand pivots and calculated market shares and annual changes. Failed checks returned to investigation. Report review returned errors for correction before sign-off. This file preserves the initial workflow.
+The analyst extracted the CSV, checked the data, built UK and brand pivots and calculated market shares and annual changes. Failed checks returned to investigation. Report review returned errors for correction before sign-off. Tab 1 preserves all 20 shapes and 17 connectors in the original drawing.
 
 ## 2. Stage 3 AS-IS · December deployment
 
@@ -24,4 +26,4 @@ The 10 December Desktop refresh and the 29 December cached recovery are separate
 
 ![Proposed local workflow from a protected Stage 3 copy through reconciliation and review](UK_Automotive_Stage4_TO_BE.svg)
 
-The first decision is whether the model groups explain the change in total BYD registrations for every comparable quarter. If any quarter fails, resolve its source or grouping difference before using the figures in the report. A live Azure audit can run independently.
+After checking the inputs, reconcile the model groups to BYD totals for all 30 quarters and all 26 year-on-year changes. If any quarter fails, resolve its source or grouping difference before using the figures in the report. A live Azure audit can run independently.

@@ -12,7 +12,7 @@ BYD registered **16,434 cars** in the UK in Q2 2026, up **6,316** from a year ea
 
 | Stage | What changed | Evidence |
 |---|---|---|
-| 1 · Reporting baseline | Google Sheets checks, Python preparation, local SQL Server validation and a 3-page Power BI report | [Original process](process/UK_Automotive_Reporting_AS_IS.drawio) · [Stage 1 PBIX](powerbi/UK_Automotive_Transition_Stage1.pbix) · [Review](docs/stage1-review.md) |
+| 1 · Reporting baseline | Google Sheets checks, Python preparation, local SQL Server validation and a 3-page Power BI report | [Original process · tab 1](process/UK_Automotive_Reporting_AS_IS.drawio) · [Stage 1 PBIX](powerbi/UK_Automotive_Transition_Stage1.pbix) · [Review](docs/stage1-review.md) |
 | 2 · Executive dashboard | Shared quarter controls, full-history charts, comparison labels and DAX commentary | [Stage 2 summary](docs/stage2-summary.md) |
 | 3 · Market and infrastructure analysis | Added model groups, fleet snapshots, charging, manufacturer context and monthly comparisons. Tested a scheduled Azure load and refreshed Power BI Desktop. | [Dashboard and checks](docs/stage3-summary.md) · [Azure evidence](evidence/stage3/2026-12-10/) · [LinkedIn walkthrough](https://www.linkedin.com/feed/update/urn:li:activity:7538616305713725441/) |
 | 4 · Competitive market intelligence | Proposed a separate local report to test growth concentration, peer performance and 2027 scenarios. Implementation is pending. | [Proposed workflow](process/UK_Automotive_Stage4_TO_BE.svg) · [Analysis and acceptance criteria](docs/stage4-plan.md) |
@@ -92,7 +92,7 @@ In SSMS, duplicate-key, missing-quarter and national-total mismatch queries retu
 | [04_validate_keys.sql](sql/04_validate_keys.sql) | Returns duplicate detailed keys and fact quarters missing from the dimension |
 | [.gitignore](.gitignore) | Exclusions for credentials, environments, local data and report binaries |
 | [README.md](README.md) | Project objectives, findings and setup |
-| [Original AS-IS map](process/UK_Automotive_Reporting_AS_IS.drawio) | Original Google Sheets process map, preserved unchanged |
+| [Editable process map](process/UK_Automotive_Reporting_AS_IS.drawio) | Original Google Sheets drawing on tab 1, Stage 3 on tab 2 and proposed Stage 4 on tab 3 |
 | [Stage 1 Power BI report](powerbi/UK_Automotive_Transition_Stage1.pbix) | Stage 1 report with imported aggregate data |
 | [Stage 1 validation](docs/stage1-review.md) | Model checks, reconciliation and limitations |
 | [Stage 2 technical summary](docs/stage2-summary.md) | Redesigned pages, calculation behaviour, validation scope and remaining work |
