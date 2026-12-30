@@ -1,8 +1,10 @@
 # Azure implementation
-## Purpose
-Azure is part of the project's intended delivery architecture: Python preparation, Azure Blob Storage, Azure SQL and Power BI. The current milestone implements cloud file storage alongside a working local database/reporting path.
 
-## Work completed
+The first section records the November storage milestone. The [December deployment](#stage-3-azure-sql-pipeline-8-december-2026) supersedes the local-only setup. See the [process maps](../process/README.md) for the reporting routes and recovery status.
+
+
+
+## November 2026 · Manual uploads
 On 11 November 2026, Azure Blob Storage was deployed and two private containers were created:
 - source: the prepared make/fuel/quarter input CSV.
 - reporting: the three Python reporting outputs.
@@ -35,8 +37,9 @@ The following original screenshots document the development milestone. They are 
 ### Reporting outputs uploaded
 ![Azure reporting container showing the three reporting CSVs](../evidence/azure/reporting-uploads.png)
 
-## Implemented and planned paths
-| Component | Current implementation | Remaining work |
+## November workflow before Azure SQL deployment
+
+| Component | November implementation | Planned at that point |
 |---|---|---|
 | Python preparation | Local validation and three reporting outputs | Further automation as needed |
 | Azure Blob Storage | Two private containers and four manual CSV uploads | Automate upload/version handling |
@@ -44,12 +47,12 @@ The following original screenshots document the development milestone. They are 
 | Power BI | Import from local SQL Server | Configure the chosen cloud connection and refresh |
 | Orchestration | Manual execution and upload | Implement and test scheduling, credentials and failure handling |
 
-The Blob copies are a cloud storage milestone. The current Power BI report does not read from Blob or Azure SQL, and the local SQL database was not populated through an automated Blob pipeline.
+In November, the Power BI report used local SQL Server. The manual Blob uploads were independent copies.
 
-## Azure SQL blocker and continuation
+## Initial Azure SQL region restrictions
 Azure SQL deployment encountered subscription/region restrictions during attempts involving UK South, UK West and North Europe. Registration of the Microsoft.Sql resource provider was addressed, but deployment remained blocked. No Azure SQL server/database or paid subscription upgrade was completed.
 
-Local SQL Server was used to continue validation, modelling and reporting while the cloud database work remained open. Resolving Azure deployment eligibility, implementing the cloud load and testing refresh remain part of the wider project.
+Local SQL Server supported validation while the team investigated available regions. The December work below resolved the deployment issue.
 
 ## Publication boundary
 The screenshots include the storage resource name, container names, blob filenames and upload details. No access-key values, secret connection strings or subscription identifiers are shown. No deployment template or cloud automation script is presented as an implemented deliverable; the storage setup and uploads were manual.
@@ -63,7 +66,7 @@ The Azure SQL blocker was investigated with the subscription's SQL capability AP
 | Landing | `stukautoseun2026/source` (existing, private) | prepared DfT make/fuel/quarter CSV |
 | Scheduler and validation | Function App `func-ukauto-seun2026` (Python 3.11, Flex Consumption, UK South) | timer trigger, managed identity, no stored secrets |
 | Database | `sql-ukauto-seun2026/ukautomotive` (Sweden Central) | serverless free offer, auto-pause, Microsoft Entra-only sign-in |
-| Report | Stage 3 Power BI model | `brand_fuel_quarterly`, `uk_quarterly`, `dim_quarter` read from `rpt.*`; run log from `rpt.v_pipeline_status` |
+| Report | Stage 3 Power BI model | Three registration and quarter queries plus the run log and reconciliation results. On 10 December, a separate set of 18 tables read 17 research CSVs directly from Blob. |
 
 ### Test evidence (recorded in Azure SQL `etl.*` tables)
 
@@ -99,6 +102,6 @@ Tests: `azure_pipeline/tests` — 21 passed (9 validator + 12 SQL integration te
 | Power BI sources | 18 tables (22 references) changed from local `File.Contents` to `AzureStorage.BlobContents`; 0 local file sources remain |
 | Desktop refresh | Succeeded with an organisational-account Blob credential; saved 08:07, closed and reopened; 2026 Q2 figures unchanged |
 | Scheduled runs after the fixes | 6 timer runs, 9 Dec 15:16 to 10 Dec 06:16 UTC, all completed (file already loaded, skipped), no errors |
-| Power BI service publication | Not yet done |
+| Power BI Service publication and scheduled refresh | Unconfirmed. The 29 December recovery check used cached data. |
 
 The deployment commands are in [azure_pipeline/infra/deploy.sh](../azure_pipeline/infra/deploy.sh). Free trial credit for the subscription expires on 11 December 2026; see [azure_pipeline/docs/AZURE_COSTS_AND_DECISION.md](../azure_pipeline/docs/AZURE_COSTS_AND_DECISION.md).

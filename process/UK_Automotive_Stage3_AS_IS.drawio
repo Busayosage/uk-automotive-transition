@@ -1,0 +1,98 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="map3" name="How the Stage 3 report received its data">
+    <mxGraphModel page="1" pageScale="1" pageWidth="1200" pageHeight="942" grid="1" gridSize="10">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="top" parent="1" vertex="1" value="" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=18;fontStyle=0;fontColor=#FFFFFF;strokeColor=none;fillColor=#0B213B;spacing=0;">
+          <mxGeometry as="geometry" x="0" y="0" width="1200" height="116" />
+        </mxCell>
+        <mxCell id="eyebrow" parent="1" vertex="1" value="UK AUTOMOTIVE TRANSITION     /     AS-IS    /    VERIFIED 8–10 DECEMBER 2026" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontStyle=1;fontColor=#69DED0;strokeColor=none;fillColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="38" y="14" width="1110" height="31" />
+        </mxCell>
+        <mxCell id="title" parent="1" vertex="1" value="How the Stage 3 report received its data" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=32;fontStyle=1;fontColor=#FFFFFF;strokeColor=none;fillColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="38" y="44" width="1120" height="56" />
+        </mxCell>
+        <mxCell id="flow" parent="1" vertex="1" value="PRIMARY WORKFLOW" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=15;fontStyle=1;fontColor=#007D82;strokeColor=none;fillColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="38" y="127" width="615" height="36" />
+        </mxCell>
+        <mxCell id="control" parent="1" vertex="1" value="CHECKS AND EXCEPTIONS" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=15;fontStyle=1;fontColor=#9C4C1A;strokeColor=none;fillColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="739" y="127" width="420" height="36" />
+        </mxCell>
+        <mxCell id="n1" parent="1" vertex="1" value="&lt;b&gt;01    Store the prepared registrations file&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;Upload 24,780 make, fuel and quarter rows to private Azure Blob storage.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#B0DCD9;fillColor=#ECF7F6;fontColor=#0B213B;">
+          <mxGeometry as="geometry" x="38" y="167" width="639" height="82" />
+        </mxCell>
+        <mxCell id="c1" parent="1" vertex="1" value="&lt;b&gt;Check the source&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;30 quarters from Q1 2019 to Q2 2026.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#E8C7A7;fillColor=#FFF6EB;fontColor=#9C4C1A;">
+          <mxGeometry as="geometry" x="739" y="167" width="423" height="82" />
+        </mxCell>
+        <mxCell id="h1" parent="1" edge="1" source="n1" target="c1" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;dashed=1;endArrow=none;strokeColor=#B98E69;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="n2" parent="1" vertex="1" value="&lt;b&gt;02    Run the Python validation function&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;A timer or manual request starts the file checks and records a run ID.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#B0DCD9;fillColor=#ECF7F6;fontColor=#0B213B;">
+          <mxGeometry as="geometry" x="38" y="279" width="639" height="82" />
+        </mxCell>
+        <mxCell id="c2" parent="1" vertex="1" value="&lt;b&gt;Already loaded or invalid?&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;Skip repeats. Quarantine bad files with reasons.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#E8C7A7;fillColor=#FFF6EB;fontColor=#9C4C1A;">
+          <mxGeometry as="geometry" x="739" y="279" width="423" height="82" />
+        </mxCell>
+        <mxCell id="h2" parent="1" edge="1" source="n2" target="c2" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;dashed=1;endArrow=none;strokeColor=#B98E69;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="v2" parent="1" edge="1" source="n1" target="n2" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;endArrow=block;endFill=1;strokeColor=#007D82;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="n3" parent="1" vertex="1" value="&lt;b&gt;03    Stage new rows and check the SQL results&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;Keep each run separate. Commit the data and file record after 12 checks pass.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#B0DCD9;fillColor=#ECF7F6;fontColor=#0B213B;">
+          <mxGeometry as="geometry" x="38" y="391" width="639" height="82" />
+        </mxCell>
+        <mxCell id="c3" parent="1" vertex="1" value="&lt;b&gt;If a check fails&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;Roll back. Keep prior totals and allow a retry.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#E8C7A7;fillColor=#FFF6EB;fontColor=#9C4C1A;">
+          <mxGeometry as="geometry" x="739" y="391" width="423" height="82" />
+        </mxCell>
+        <mxCell id="h3" parent="1" edge="1" source="n3" target="c3" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;dashed=1;endArrow=none;strokeColor=#B98E69;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="v3" parent="1" edge="1" source="n2" target="n3" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;endArrow=block;endFill=1;strokeColor=#007D82;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="n4" parent="1" vertex="1" value="&lt;b&gt;04    Combine two sources in Power BI Desktop&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;Read 5 Azure SQL queries and 18 tables from a separate set of 17 Blob CSVs.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#B0DCD9;fillColor=#ECF7F6;fontColor=#0B213B;">
+          <mxGeometry as="geometry" x="38" y="503" width="639" height="82" />
+        </mxCell>
+        <mxCell id="c4" parent="1" vertex="1" value="&lt;b&gt;Check the separate research files&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;All 17 file sizes and checksums matched.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#E8C7A7;fillColor=#FFF6EB;fontColor=#9C4C1A;">
+          <mxGeometry as="geometry" x="739" y="503" width="423" height="82" />
+        </mxCell>
+        <mxCell id="h4" parent="1" edge="1" source="n4" target="c4" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;dashed=1;endArrow=none;strokeColor=#B98E69;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="v4" parent="1" edge="1" source="n3" target="n4" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;endArrow=block;endFill=1;strokeColor=#007D82;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="n5" parent="1" vertex="1" value="&lt;b&gt;05    Refresh, save and reopen the 11-page report&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;Confirm 538,867 UK cars, 147,185 battery electrics and 16,434 BYD cars.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#B0DCD9;fillColor=#ECF7F6;fontColor=#0B213B;">
+          <mxGeometry as="geometry" x="38" y="615" width="639" height="82" />
+        </mxCell>
+        <mxCell id="c5" parent="1" vertex="1" value="&lt;b&gt;Keep the periods separate&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;Quarterly DfT, monthly SMMT and fiscal years.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#E8C7A7;fillColor=#FFF6EB;fontColor=#9C4C1A;">
+          <mxGeometry as="geometry" x="739" y="615" width="423" height="82" />
+        </mxCell>
+        <mxCell id="h5" parent="1" edge="1" source="n5" target="c5" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;dashed=1;endArrow=none;strokeColor=#B98E69;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="v5" parent="1" edge="1" source="n4" target="n5" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;endArrow=block;endFill=1;strokeColor=#007D82;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="n6" parent="1" vertex="1" value="&lt;b&gt;06    Review results and archive the evidence&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;Save comparisons, screenshots and the load log for release review.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#B0DCD9;fillColor=#ECF7F6;fontColor=#0B213B;">
+          <mxGeometry as="geometry" x="38" y="727" width="639" height="82" />
+        </mxCell>
+        <mxCell id="c6" parent="1" vertex="1" value="&lt;b&gt;Distinguish the two schedules&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:16px&quot; color=&quot;#53687E&quot;&gt;Azure runs do not verify Power BI Service refresh.&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;align=left;spacingLeft=14;verticalAlign=middle;fontSize=18;fontFamily=Arial;strokeColor=#E8C7A7;fillColor=#FFF6EB;fontColor=#9C4C1A;">
+          <mxGeometry as="geometry" x="739" y="727" width="423" height="82" />
+        </mxCell>
+        <mxCell id="h6" parent="1" edge="1" source="n6" target="c6" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;dashed=1;endArrow=none;strokeColor=#B98E69;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="v6" parent="1" edge="1" source="n5" target="n6" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;endArrow=block;endFill=1;strokeColor=#007D82;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="foot" parent="1" vertex="1" value="29 December 2026   /   The recovered report opened from cache. Live cloud access remains unverified." style="text;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=17;fontStyle=1;fontColor=#0B213B;strokeColor=none;fillColor=#F0F4F8;spacing=0;">
+          <mxGeometry as="geometry" x="38" y="846" width="1124" height="65" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 942" width="1200" height="942" role="img"><title>How to test whether BYD’s growth is broadening</title><rect width="1200" height="942" fill="white"/><defs><marker id="a" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#007D82"/></marker></defs>
+<rect x="0" y="0" width="1200" height="116" fill="#0B213B"/>
+<text x="38" y="34.94" font-family="Arial,sans-serif" font-weight="700" font-size="16" text-anchor="start" fill="#69DED0">UK AUTOMOTIVE TRANSITION     /     TO-BE    /    STAGE 4 PROPOSAL    /    30 DECEMBER 2026</text>
+<text x="38" y="82.88" font-family="Arial,sans-serif" font-weight="700" font-size="32" text-anchor="start" fill="#FFFFFF">How to test whether BYD’s growth is broadening</text>
+<text x="38" y="150.1" font-family="Arial,sans-serif" font-weight="700" font-size="15" text-anchor="start" fill="#007D82">PRIMARY WORKFLOW</text>
+<text x="739" y="150.1" font-family="Arial,sans-serif" font-weight="700" font-size="15" text-anchor="start" fill="#9C4C1A">CHECKS AND EXCEPTIONS</text>
+<rect x="38" y="167" width="639" height="82" rx="10" fill="#ECF7F6" stroke="#B0DCD9"/>
+<text x="55" y="199" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#0B213B" data-width="609">01    Protect the restored report</text>
+<text x="55" y="226" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="609">Keep the 11 December working copy intact. Create a separate Stage 4 project.</text>
+<rect x="739" y="167" width="423" height="82" rx="10" fill="#FFF6EB" stroke="#E8C7A7"/>
+<text x="756" y="199" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#9C4C1A" data-width="393">Check the starting point</text>
+<text x="756" y="226" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="393">Retain all 11 pages and the 7 reset bookmarks.</text>
+<path d="M677 208H739" stroke-width="2" stroke="#B98E69" stroke-dasharray="5 5"/>
+<rect x="38" y="279" width="639" height="82" rx="10" fill="#ECF7F6" stroke="#B0DCD9"/>
+<text x="55" y="311" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#0B213B" data-width="609">02    Prepare local sources</text>
+<text x="55" y="338" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="609">Map local CSVs and SQL views to report queries. Record dates and checksums.</text>
+<rect x="739" y="279" width="423" height="82" rx="10" fill="#FFF6EB" stroke="#E8C7A7"/>
+<text x="756" y="311" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#9C4C1A" data-width="393">Missing or incompatible input?</text>
+<text x="756" y="338" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="393">Flag the gap. Preserve the original data.</text>
+<path d="M677 320H739" stroke-width="2" stroke="#B98E69" stroke-dasharray="5 5"/>
+<path d="M358 249V276" stroke-width="2" stroke="#007D82" marker-end="url(#a)"/>
+<rect x="38" y="391" width="639" height="82" rx="10" fill="#ECF7F6" stroke="#B0DCD9"/>
+<text x="55" y="423" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#0B213B" data-width="609">03    Reconcile quarterly changes</text>
+<text x="55" y="450" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="609">Compare each model group with the same quarter a year earlier, split by fuel.</text>
+<rect x="739" y="391" width="423" height="82" rx="10" fill="#FFF6EB" stroke="#E8C7A7"/>
+<text x="756" y="423" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#9C4C1A" data-width="393">Do the changes sum to BYD’s total?</text>
+<text x="756" y="450" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="393">Investigate any difference before proceeding.</text>
+<path d="M677 432H739" stroke-width="2" stroke="#B98E69" stroke-dasharray="5 5"/>
+<path d="M358 361V388" stroke-width="2" stroke="#007D82" marker-end="url(#a)"/>
+<rect x="38" y="503" width="639" height="82" rx="10" fill="#ECF7F6" stroke="#B0DCD9"/>
+<text x="55" y="535" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#0B213B" data-width="609">04    Compare the market and test scenarios</text>
+<text x="55" y="562" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="609">Check 6 makes against UK totals. Test 2027 assumptions on earlier years.</text>
+<rect x="739" y="503" width="423" height="82" rx="10" fill="#FFF6EB" stroke="#E8C7A7"/>
+<text x="756" y="535" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#9C4C1A" data-width="393">Check what the data can explain</text>
+<text x="756" y="562" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="393">Keep buyer type unknown without a valid split.</text>
+<path d="M677 544H739" stroke-width="2" stroke="#B98E69" stroke-dasharray="5 5"/>
+<path d="M358 473V500" stroke-width="2" stroke="#007D82" marker-end="url(#a)"/>
+<rect x="38" y="615" width="639" height="82" rx="10" fill="#ECF7F6" stroke="#B0DCD9"/>
+<text x="55" y="647" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#0B213B" data-width="609">05    Add the analysis and test the report</text>
+<text x="55" y="674" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="609">Use More analysis. Test quarter controls, commentary, resets and local refresh.</text>
+<rect x="739" y="615" width="423" height="82" rx="10" fill="#FFF6EB" stroke="#E8C7A7"/>
+<text x="756" y="647" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#9C4C1A" data-width="393">If a check fails</text>
+<text x="756" y="674" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="393">Correct the copy and repeat the affected tests.</text>
+<path d="M677 656H739" stroke-width="2" stroke="#B98E69" stroke-dasharray="5 5"/>
+<path d="M358 585V612" stroke-width="2" stroke="#007D82" marker-end="url(#a)"/>
+<rect x="38" y="727" width="639" height="82" rx="10" fill="#ECF7F6" stroke="#B0DCD9"/>
+<text x="55" y="759" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#0B213B" data-width="609">06    Review the commercial recommendation</text>
+<text x="55" y="786" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="609">Link each finding to an action, its limitation and a measurable outcome.</text>
+<rect x="739" y="727" width="423" height="82" rx="10" fill="#FFF6EB" stroke="#E8C7A7"/>
+<text x="756" y="759" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#9C4C1A" data-width="393">Release only after review</text>
+<text x="756" y="786" font-family="Arial,sans-serif" font-size="16" font-weight="400" fill="#53687E" data-width="393">Check the video, caption and BYD UK tag.</text>
+<path d="M677 768H739" stroke-width="2" stroke="#B98E69" stroke-dasharray="5 5"/>
+<path d="M358 697V724" stroke-width="2" stroke="#007D82" marker-end="url(#a)"/>
+<rect x="38" y="846" width="1124" height="65" fill="#F0F4F8"/>
+<text x="600.0" y="884.28" font-family="Arial,sans-serif" font-weight="700" font-size="17" text-anchor="middle" fill="#0B213B">Proposed local workflow   /   Azure reconnection is optional. Record any later cloud test separately.</text>
+</svg>
