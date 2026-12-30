@@ -1,198 +1,99 @@
-# UK Automotive Transition
-## UK electrification and BYD market analysis
+# UK Automotive Transition | BYD Competitive Intelligence
+**Seun Oseola · Independent analytics portfolio project**  
+**Stage 4 — final development QA completed 30 December 2026 · 2019 Q1–2026 Q2 core registration coverage**
 
-**Author: Seun Oseola**  
-**Current milestone: Stage 2 — dashboard redesign implemented; release review in progress**  
-**Last checkpoint: 23 November 2026**  
-**Reporting coverage: 2019 Q1–2026 Q2**
+A progressive business intelligence project investigating UK automotive electrification, BYD's position in the market, the sustainability of its growth and the risks behind strategic decisions. It combines data preparation, SQL reconciliation, Power BI modelling, competitive analysis and a reproducible scenario simulator.
 
-### Stage 2 checkpoint
+![Stage 4 BYD Intelligence hub — Q2 2026](evidence/stage4/hub-000.jpg)
 
-The redesigned report now includes an **Executive Overview**, **UK Market Overview**, **BYD Performance** and **Validation** page. It adds consistent navigation, synchronised quarter selection, year-on-year comparisons, explanatory tooltips and DAX-generated insight text. Full-history trends retain the complete 2019 Q1–2026 Q2 context.
-
-Development validation records report **34 benchmark checks**, **9 model checks** and **2,822 checks against separate calculations from the prepared data** passing. These are report-consistency checks, not a fresh verification of the original source release. See the [Stage 2 technical summary](docs/stage2-summary.md) for scope, definitions and evidence boundaries.
-
-The downloadable PBIX below remains the preserved **Stage 1 baseline**. The Stage 2 report files and validation exports have not yet been added to this repository. Video demonstrations are prepared and awaiting final review; no Stage 2 video is published here.
-
-### Business question
-
-How is the UK car market shifting towards battery-electric vehicles, and how is BYD's registration presence changing?
-
-This project combines spreadsheet exploration, Python preparation, Azure Blob Storage, local SQL Server validation and Power BI reporting. The intended cloud path also includes Azure SQL and automated refresh; those components remain in development. The first reporting milestone focuses on national BEV adoption, selected-brand registration comparisons and BYD's growth and fuel mix. Broader questions about JLR, Aston Martin, model-level comparisons and economic contribution remain outside the current dashboard's completed analysis.
-
-### Work completed
-
-| Area | Work carried out | Status |
-|---|---|---|
-| Initial exploration | Imported the make/fuel/quarter extract into Google Sheets; checked record counts, labels, numeric values, negatives, duplicates and quarter coverage; built national and brand pivots | Completed during development |
-| Python | Prepared national totals, BEV share, a detailed brand/fuel table and a quarter dimension; reconciled reporting totals | Original script included |
-| SQL Server | Created the local database, manually imported the three CSVs using SSMS and checked totals, duplicate keys and quarter references | Original scripts included |
-| Power BI | Preserved the Stage 1 baseline; developed the Stage 2 executive overview, redesigned detail pages, navigation and dynamic insights | Stage 1 PBIX included; Stage 2 documented, report files pending publication review |
-| Process mapping | Mapped the spreadsheet reporting workflow, including validation and review loops | Original editable map included unchanged |
-| Azure Blob | Created private source/reporting containers and manually uploaded the input CSV and three reporting CSVs | Completed as a storage step |
-| Azure SQL and automated refresh | Cloud database deployment encountered subscription/region restrictions; reporting continued using local SQL Server | Unfinished |
-| Publication | Versioned the Stage 1 baseline and documented the Stage 2 checkpoint | Stage 2 release review in progress |
-
-### Azure cloud storage and delivery architecture
-
-Azure Blob Storage is a completed part of Stage 1: two private containers hold the prepared input CSV and three reporting outputs, uploaded manually on 11 November 2026.
-
-| Area | Completed work | Current boundary |
-|---|---|---|
-| Cloud storage | Private source and reporting containers; four uploaded CSVs | Manual storage step |
-| Database and report | Local SQL Server validation and Power BI Import model | Local database connection |
-| Azure SQL and refresh | Deployment attempts and resource-provider troubleshooting | Subscription/region blocker; not deployed or automated |
-
-The [original Azure screenshots](docs/azure-implementation.md#evidence) show the private container settings and all four uploaded CSVs. The [Azure implementation record](docs/azure-implementation.md) documents the file inventory, deployment blocker and remaining work.
-
-The working report uses local SQL Server. Blob storage is a parallel cloud copy at this milestone; an automated Blob-to-Azure-SQL-to-Power-BI pipeline remains to be implemented.
-
-### Findings: 2026 Q2 compared with 2025 Q2
-
-The following values reconcile with the reporting CSVs and Power BI report.
-
-| Metric | 2025 Q2 | 2026 Q2 | Change |
-|---|---:|---:|---:|
-| UK first registrations, all fuels | 472,763 | 538,867 | +13.98% |
-| UK battery-electric registrations | 104,770 | 147,185 | +40.48% |
-| UK BEV share | 22.16% | 27.31% | +5.15 percentage points |
-| BYD first registrations, all fuels | 10,118 | 16,434 | +62.42% |
-| BYD share of UK registrations, all fuels | 2.14% | 3.05% | +0.91 percentage points |
-
-Battery-electric registrations grew faster than the overall registration total in this comparison. BYD also increased its share of UK registrations. These observations describe changes in registrations; they do not establish the causes of those changes or which competitors lost customers to BYD.
-
-BYD's fuel breakdown adds context:
-
-| Fuel category in the extract | 2025 Q2 | 2026 Q2 |
-|---|---:|---:|
-| Battery electric | 5,397 | 8,256 |
-| Plug-in hybrid electric (petrol) | 4,721 | 7,924 |
-| Hybrid electric (petrol) | 0 | 254 |
-| **Total** | **10,118** | **16,434** |
-
-BYD's total growth includes multiple fuel types. Its all-fuel registrations must not be presented as entirely battery electric.
-
-The overview compares five selected brands. For 2026 Q2, all-fuel totals are Kia 28,164; MG 24,733; Hyundai 21,212; BYD 16,434; and Tesla 15,982. This is a selected-brand comparison, not a ranking of the entire UK market or a matched BEV-only comparison.
-
-### Data and provenance
-
-The current report uses the DfT/DVLA vehicle first-registration extract recorded in the original data pack, particularly `df_VEH0160_UK.csv`.
-
-Source collection: [DfT vehicle licensing statistics data files](https://www.gov.uk/government/statistical-data-sets/vehicle-licensing-statistics-data-files).
-
-The source manifest records retrieval on 29 October 2026. The current dashboard does not use a monthly SMMT sales series.
-
-The preparation input has **24,780 rows**, at one **make × fuel × quarter** per row, over **30 quarters**. Its columns are `Make`, `Fuel`, `quarter` and `first_registrations`.
-
-The original data-pack inventory also lists separate model, vehicle-stock, regional, charging and manufacturer-financial extracts. Those are not integrated into the three-table Power BI model described here. The original October README describes that broader pack and is not a current completion report for the dashboard.
-
-### Preparation and validation
-
-The original `prepare_registrations.py`:
-
-1. Reads the prepared make/fuel/quarter input relative to the script's directory.
-2. Checks missing/blank labels, missing/non-numeric counts, negatives, fractional counts and duplicate keys; stops when these checks find issues.
-3. Aggregates all-make/all-fuel national totals and battery-electric totals, then calculates BEV share.
-4. Checks 2025 Q2 and 2026 Q2 against the spreadsheet benchmarks.
-5. Creates three reporting CSVs and reconciles detailed registrations with national totals.
-6. Checks dimension-quarter uniqueness and matching reporting coverage.
-
-| Reporting table | Rows | Grain |
-|---|---:|---|
-| `uk_quarterly.csv` | 30 | National quarter |
-| `brand_fuel_quarterly.csv` | 24,780 | Make/fuel/quarter |
-| `dim_quarter.csv` | 30 | Quarter |
-
-The reporting CSVs contain no missing detailed fields, duplicate make/fuel/quarter keys or differences between detailed and national quarterly totals. These are internal consistency checks, not independent verification of the original extraction.
-
-In SSMS, duplicate-key, missing-quarter and national-total mismatch queries returned no exception rows in the validation results. The checks were executed in the local SQL Server environment.
-
-### Repository files
-
-| File | Purpose |
+## Start here
+| Deliverable | What to explore |
 |---|---|
-| [prepare_registrations.py](prepare_registrations.py) | Original preparation and reconciliation code |
-| [01_create_database.sql](sql/01_create_database.sql) | Creates the database if absent and selects it |
-| [02_validate_imports.sql](sql/02_validate_imports.sql) | Checks quarter count and minimum/maximum quarter-start dates |
-| [03_validate_brand_totals.sql](sql/03_validate_brand_totals.sql) | Counts detailed rows and returns detailed-versus-national mismatches |
-| [04_validate_keys.sql](sql/04_validate_keys.sql) | Returns duplicate detailed keys and fact quarters missing from the dimension |
-| [.gitignore](.gitignore) | Exclusions for credentials, environments, local data and report binaries |
-| [README.md](README.md) | Project objectives, findings and setup |
-| [Original AS-IS map](process/UK_Automotive_Reporting_AS_IS.drawio) | Original Google Sheets process map, preserved unchanged |
-| [Stage 1 Power BI report](powerbi/UK_Automotive_Transition_Stage1.pbix) | Stage 1 report with imported aggregate data |
-| [Stage 1 validation](docs/stage1-review.md) | Model checks, reconciliation and limitations |
-| [Stage 2 technical summary](docs/stage2-summary.md) | Redesigned pages, calculation behaviour, validation scope and remaining work |
-| [Azure implementation](docs/azure-implementation.md) | Cloud storage work, upload inventory, deployment blocker and remaining architecture |
+| [Executive brief](docs/stage4/executive-brief.pdf) | Key findings, six decision priorities and the 2027 planning range |
+| [Stage 4 presentation (9 pages)](evidence/stage4/presentation-9-pages.pdf) | Intelligence hub and eight competitive-intelligence pages |
+| [Full dashboard (20 pages)](evidence/stage4/dashboard-20-pages.pdf) | Complete executive, market, regional, brand and Stage 4 report |
+| [Decision simulator](stage4/START_HERE.md) | Offline browser-based sensitivity model, Python calculations, SQL checks, DAX and expected results |
+| [Final QA and validation](docs/stage4/validation-report.md) | Acceptance, sensitivity, reconciliation and presentation evidence |
+| [Data dictionary & DAX inventory](docs/stage4/data-dictionary-dax-inventory.xlsx) | 58 tables, 458 columns, 444 measures and 18 relationships |
+| [AS-IS and TO-BE process maps (PDF)](process/stage4-process-maps.pdf) · [Editable diagrams](process/stage4-process-maps.md) | Current local workflow and proposed controlled Azure refresh |
+| [Final development checkpoint](docs/stage4/development-checkpoint.md) | Model architecture, rebuild steps and historical handover |
 
-Script 01 creates the database only. Table creation/import was performed manually in SSMS; the repository does not yet supply a complete table-DDL/load pipeline.
+The PDFs are static captures of the validated desktop report, not live Power BI reports. The standalone simulator can be downloaded and opened offline; the complete Stage 4 PBIP project, local data folder, cache and recovery archive are deliberately not distributed here.
 
-### Running the preparation script
+## Executive findings — Q2 2026
 
-Development used Python 3.13 and pandas. Install pandas in your own virtual environment.
+| Metric | Result |
+|---|---:|
+| UK first registrations (all fuels) | 538,867 (+13.98% YoY) |
+| UK battery-electric registrations | 147,185 (27.31% share) |
+| BYD first registrations (all fuels) | 16,434 (+62.42% YoY; +6,316 cars) |
+| BYD UK market share | 3.05% (+0.91 percentage points YoY) |
+| SEAL + SEALION groups | 75.59% of BYD volume; 76.69% of YoY gain |
+| BYD lead over Tesla (all fuels) | 452 registrations |
 
-Place the existing intermediate file at:
+Growth is predominantly share-led: approximately 1,415 additional registrations reflect UK market expansion and 4,901 higher BYD share (77.6% of the 6,316-unit gain). The model-group contribution and market-share decomposition describe the same gain from different perspectives; they must not be added.
 
-`processed/first_registrations_all_brands_quarterly.csv`
+The two leading model groups contributed 82.11% of rolling annual growth. The remaining range's YoY contribution rose from 484 in Q1 to 1,472 in Q2, even as overall growth narrowed from +12,063 to +6,316. One should monitor subsequent quarters rather than infer a lasting trend from one change.
 
-Keep `prepare_registrations.py` at the repository root, then run:
+## Decision support: sensitivity rather than false precision
+
+Five controls test UK registration volume, BYD market share, PHEV volume, BEV volume and SEALION volume. At the Q2 base, holding other assumptions fixed, a 20% decline in PHEVs reduces BYD volume by about 1,585 cars; the BEV volume uplift needed to offset it is 19.2%. Tesla is held fixed only for appropriate observed-period comparisons.
+
+Illustrative 2027 planning cases use the rolling year to June 2026 as a starting mix:
+
+| Planning case | UK market adjustment | BYD share adjustment | Illustrative registrations |
+|---|---:|---:|---:|
+| Lower | −5% | −0.75 pp | 50,472 |
+| Central | 0% | 0 pp | 69,449 |
+| Higher | +5% | +0.75 pp | 90,058 |
+
+These are conditional scenarios, not probabilistic forecasts. Four annual backtests are insufficient to establish forecasting reliability; the historical trend method missed the 2025 total by 44,888 registrations.
+
+## Development journey
+
+| Stage | Capability delivered | Repository evidence |
+|---|---|---|
+| 1 — Foundation | Spreadsheet exploration, Python preparation, local SQL Server checks, initial report | [Stage 1 review](docs/stage1-review.md), [PBIX baseline](powerbi/UK_Automotive_Transition_Stage1.pbix), [Python](prepare_registrations.py), [SQL](sql/), [original process map](process/UK_Automotive_Reporting_AS_IS.drawio) |
+| 2 — Executive reporting | Four-page redesign, synchronised quarter selection, navigation, dynamic DAX narrative, development validation | [Stage 2 checkpoint](docs/stage2-summary.md) |
+| 3 — Market research | Expanded brand/model detail, stock, regional charging, manufacturer context and monthly market pulse; broader evidence and data checks | [Full dashboard pages 1–10 and 20](evidence/stage4/dashboard-20-pages.pdf) |
+| 4 — Competitive intelligence | Product concentration, peer position, share bridge, growth sustainability, interactive scenario modelling, forecast reliability, decision recommendations, sources and checks | [Technical package](stage4/), [Stage 4 QA](docs/stage4/validation-report.md) |
+
+The previous Stage 1/2 files remain intact. Stage 3 is documented through its retained pages in the final report capture; the separate Stage 3 and 4 PBIP projects are not included.
+
+## Validation and reproducibility
+
+The final Power BI handover recorded:
+
+| Validation group | Result |
+|---|---:|
+| Simulator acceptance | 19/19 |
+| Simulator sensitivity | 132/132 |
+| Package validation groups | 27/27 |
+| Archived Azure reconciliation | 12/12 |
+| Archived Azure pipeline runs | 19 (4 manual, 15 scheduled) |
+
+The final report was saved, closed and reopened on the hub at 2026 Q2. Stage 4 now reads local CSVs via the `LocalDataFolder` parameter; historical Azure evidence is not a live connection.
+
+The standalone Stage 4 extension was independently rerun during repository preparation: 14/14 distributed file hashes matched, SQL checks executed for 342 make/period rows and 294 changes, and all four generated tables matched byte-for-byte. This does not rerun the Power BI desktop tests or verify fresh source releases.
+
+### Run the supplied simulator checks
+Python 3.10+ with SQLite window functions; no external services or credentials.
 
 ```bash
-python prepare_registrations.py
+cd stage4
+python analysis/verify.py
 ```
 
-The script writes the three CSVs into `outputs/`. It expects the two benchmark quarters listed above. The intermediate input and the original extraction pack are not bundled here, so a clean clone alone is not sufficient to reproduce the complete raw-source-to-report process.
+To use the interactive simulator, download or clone the repository and open `stage4/BYD_Stage4_Simulator.html` locally. See [method, assumptions and limitations](stage4/START_HERE.md). The original package instructions refer to its earlier pre-integration checkpoint; consult the final QA report for subsequent Desktop verification. The supplied DAX illustrates the original extension, not a replacement for the 444-measure final Power BI model.
 
-To reproduce the SQL checks, create/select `uk_automotive`, import the three reporting CSVs into their corresponding `dbo` tables with appropriate column types, then run scripts 02–04.
+The original Stage 1 preparation still requires its intermediate make/fuel/quarter CSV (24,780 rows, 30 quarters), which is not supplied. Read [Stage 1 review](docs/stage1-review.md) and [the historical README](https://github.com/Busayosage/uk-automotive-transition/blob/37cfa3b98d83b91870cf121e7db6657d2e53f590/README.md) for setup details. SQL imports were manual at that checkpoint.
 
-### Preserved Stage 1 model and report behaviour
+## Architecture and publication boundaries
 
-The report connects to local SQL Server using Import mode. `dim_quarter[quarter]` filters both reporting facts through active, single-direction one-to-many relationships. There is no direct relationship between the two fact tables.
+- **Implemented:** source collection, preparation/reconciliation, local-file Power BI semantic model with 20 pages, analytical modelling and review. Historical Azure Blob and SQL pipeline evidence is retained separately.
+- **Proposed:** scheduled ingestion, private versioned landing, governed transformation, curated promotion, Power BI Service refresh, quality gates and controlled release. See [process maps](process/stage4-process-maps.md). No new cloud deployment or hosted report is claimed.
+- **Sources:** [DfT/DVLA vehicle licensing statistics](https://www.gov.uk/government/statistical-data-sets/vehicle-licensing-statistics-data-files), including VEH0160; separate stock and charging inputs, monthly SMMT and manufacturer reporting context are documented on dashboard page 20. Retain source attribution and respect each publisher's reuse terms. No raw third-party downloads, local cache, credentials or complete recovery archive are distributed.
+- **Interpretation:** first registrations are not identical to SMMT new-car sales and may include used imports. Stock snapshots must not be added across quarters. SMMT and DfT denominators remain separate. Registrations do not establish buyer switching, causes, profitability or UK economic impact. SEAL/SEALION are generic multi-fuel model groups. This is independent portfolio work, not an official BYD report.
 
-The quarter dimension contains `quarter`, `year`, `quarter_number`, `quarter_start` and `quarter_sort`. It is quarterly, not a daily calendar.
+**Tools:** Python · SQLite · SQL Server · Power Query · Power BI · DAX · Azure (historical evidence and proposed future architecture) · GitHub.
 
-| Metric | Definition |
-|---|---|
-| UK total registrations | Sum of national total registrations |
-| UK BEV registrations | Sum of national battery-electric registrations |
-| UK BEV share | UK BEV registrations / UK total registrations |
-| BYD total registrations | Sum of detailed registrations filtered to make BYD |
-| BYD UK market share | BYD all-fuel registrations / UK all-fuel registrations |
-| BYD YoY growth | (Selected quarter − same quarter one year earlier) / prior-year quarter |
-
-The YoY measure uses an explicit prior-year quarter lookup and expects one selected quarter. Shares and YoY are formatted as percentages with two decimal places.
-
-**UK Market Overview:** three national cards, BEV-share history and selected-brand all-fuel bars.
-
-**BYD Performance:** total registrations, UK market share, YoY growth, registration history and fuel bars.
-
-The quarter dropdown changes cards and breakdown bars. Full-history line charts deliberately retain all quarters. This behaviour was checked for 2025 Q2 and 2026 Q2. The report also retains a Validation page.
-
-The original baseline is included at [powerbi/UK_Automotive_Transition_Stage1.pbix](powerbi/UK_Automotive_Transition_Stage1.pbix), together with the original editable map. The PBIX opens with imported data; refreshing requires a compatible local SQL Server database or changing the source. It is not a hosted interactive report. Dashboard screenshots are not yet included.
-
-The Stage 1 PBIX was checked on 15 November 2026: its three report pages, six measures and two shared-quarter relationships match the documented build. Its 24,780 detailed records, national registration counts and 30-row quarter dimension match the reporting CSVs. The stored `bev_share` column differs by at most 6.91 × 10⁻⁹ from the CSV values; the displayed share measure calculates from registration counts. See the [review](docs/stage1-review.md) for the review boundary and file hashes.
-
-### Process mapping
-
-The original AS-IS map describes the earlier Google Sheets/pivot reporting workflow, including data-quality and report-review correction loops. It remains the baseline to review when documenting later Python, SQL and Power BI work.
-
-The original map is published unchanged at [process/UK_Automotive_Reporting_AS_IS.drawio](process/UK_Automotive_Reporting_AS_IS.drawio). Its embedded progress note is historical. It describes the spreadsheet baseline, not the complete later Python/SQL/Power BI implementation. The preparation, SQL and Power BI sections above document the later implementation.
-
-### Three-stage portfolio plan
-
-1. **Stage 1 — working solution:** preserve and document the current preparation, SQL checks, report, original process map and findings; prepare a LinkedIn walkthrough.
-2. **Stage 2 — dashboard design:** redesigned executive and detail pages implemented, with navigation, dynamic DAX insights and development validation recorded; release and video review in progress.
-3. **Stage 3 — deeper analysis and delivery:** extend comparisons and business questions; implement and document refresh/deployment improvements as they are completed.
-
-The Stage 2 redesign is implemented in the working report. Broader analysis and automated cloud delivery remain Stage 3 work; the overall research project is not complete.
-
-### Limitations and publication controls
-
-- First registrations are not identical to SMMT new-car sales and may include used imports.
-- Registration counts support descriptive adoption analysis; they do not prove consumer motivations, profitability or economic impact.
-- The current dashboard does not analyse individual vehicle models, despite separate model extracts appearing in the original pack inventory.
-- Quarter comparisons and internal reconciliations do not independently authenticate every source observation.
-- Private Azure Blob copies are a completed manual storage step, not an automated feed into the local SQL database.
-- Raw downloads, local data folders, credentials, environments, SQL backups and other Power BI binaries are excluded by `.gitignore`. One exact exception permits the Stage 1 PBIX. It contains public aggregate reporting data and the local source name `localhost\\SQLEXPRESS` / `uk_automotive`. Project documentation and source code remain version-controlled.
-- `.gitignore` does not remove files already tracked. Additional datasets or report binaries need their own review before publication.
-
-Retain DfT/DVLA attribution. The original source publishers' rights and reuse terms apply to their material.

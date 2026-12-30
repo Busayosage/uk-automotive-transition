@@ -1,0 +1,90 @@
+// Power BI Desktop definitions. Add each expression separately.
+// Import data/impact.csv as S4 Impact. Use one PeriodKey at a time.
+// Create the following five disconnected calculated tables. Values are whole points.
+// For the share control 25 basis points = 0.25 percentage points.
+
+S4 UK = GENERATESERIES(-20, 20, 1)
+
+S4 Share BP = GENERATESERIES(-100, 100, 5)
+
+S4 PHEV = GENERATESERIES(-50, 50, 1)
+
+S4 BEV = GENERATESERIES(-50, 50, 1)
+
+S4 SEALION = GENERATESERIES(-50, 50, 1)
+
+// MEASURES. Keep all five parameter tables disconnected. Default to zero when clear.
+// Use single selection. If a user multi-selects, the scenario deliberately returns blank.
+
+S4 Valid Scenario =
+    HASONEVALUE('S4 Impact'[PeriodKey])
+    && SELECTEDVALUE('S4 Impact'[Units], 0) > 0
+    && (NOT ISFILTERED('S4 UK'[Value]) || HASONEVALUE('S4 UK'[Value]))
+    && (NOT ISFILTERED('S4 Share BP'[Value]) || HASONEVALUE('S4 Share BP'[Value]))
+    && (NOT ISFILTERED('S4 PHEV'[Value]) || HASONEVALUE('S4 PHEV'[Value]))
+    && (NOT ISFILTERED('S4 BEV'[Value]) || HASONEVALUE('S4 BEV'[Value]))
+    && (NOT ISFILTERED('S4 SEALION'[Value]) || HASONEVALUE('S4 SEALION'[Value]))
+
+S4 Recorded Units =
+    IF(HASONEVALUE('S4 Impact'[PeriodKey]), SELECTEDVALUE('S4 Impact'[Units]))
+
+S4 Market Effect =
+    IF(HASONEVALUE('S4 Impact'[PeriodKey]), SELECTEDVALUE('S4 Impact'[MarketEffect]))
+
+S4 Share Effect =
+    IF(HASONEVALUE('S4 Impact'[PeriodKey]), SELECTEDVALUE('S4 Impact'[ShareEffect]))
+
+S4 Share Fraction of Gain =
+    IF(HASONEVALUE('S4 Impact'[PeriodKey]), SELECTEDVALUE('S4 Impact'[ShareOfGain]))
+
+S4 UK Scenario =
+    IF([S4 Valid Scenario],
+       ROUND(SELECTEDVALUE('S4 Impact'[UK]) * (100 + SELECTEDVALUE('S4 UK'[Value], 0)) / 100, 0))
+
+S4 Starting Share =
+    VAR ActualShare = DIVIDE([S4 Recorded Units], SELECTEDVALUE('S4 Impact'[UK]))
+    VAR Shift = SELECTEDVALUE('S4 Share BP'[Value], 0) / 10000
+    RETURN IF([S4 Valid Scenario], MAX(0, MIN(1, ActualShare + Shift)))
+
+S4 Scenario Exact =
+    VAR BatteryFactor = 1 + SELECTEDVALUE('S4 BEV'[Value], 0) / 100
+    VAR PlugFactor = 1 + SELECTEDVALUE('S4 PHEV'[Value], 0) / 100
+    VAR ModelShift = SELECTEDVALUE('S4 SEALION'[Value], 0) / 100
+    VAR BaseScale = DIVIDE([S4 UK Scenario] * [S4 Starting Share], [S4 Recorded Units])
+    VAR AdjustedBattery = BatteryFactor * (SELECTEDVALUE('S4 Impact'[BEV]) + ModelShift * SELECTEDVALUE('S4 Impact'[SealionBEV]))
+    VAR AdjustedPlug = PlugFactor * (SELECTEDVALUE('S4 Impact'[PHEV]) + ModelShift * SELECTEDVALUE('S4 Impact'[SealionPHEV]))
+    RETURN IF([S4 Valid Scenario], BaseScale * (AdjustedBattery + AdjustedPlug + SELECTEDVALUE('S4 Impact'[Other])))
+
+S4 Scenario Units =
+    IF([S4 Valid Scenario], ROUND(ROUND([S4 Scenario Exact], 8), 0))
+
+S4 Change vs Recorded =
+    IF([S4 Valid Scenario], [S4 Scenario Units] - [S4 Recorded Units])
+
+S4 Scenario Share =
+    DIVIDE([S4 Scenario Exact], [S4 UK Scenario])
+
+S4 Share Change PP =
+    IF([S4 Valid Scenario], 100 * ([S4 Scenario Share] - DIVIDE([S4 Recorded Units], SELECTEDVALUE('S4 Impact'[UK]))))
+
+S4 BEV Offset Rate =
+    VAR PlugDecline = -SELECTEDVALUE('S4 PHEV'[Value], 0) / 100
+    VAR SimpleShock =
+        SELECTEDVALUE('S4 UK'[Value], 0) = 0
+        && SELECTEDVALUE('S4 Share BP'[Value], 0) = 0
+        && SELECTEDVALUE('S4 SEALION'[Value], 0) = 0
+        && SELECTEDVALUE('S4 BEV'[Value], 0) = 0
+    RETURN IF([S4 Valid Scenario] && SimpleShock && PlugDecline >= 0,
+        DIVIDE(PlugDecline * SELECTEDVALUE('S4 Impact'[PHEV]), SELECTEDVALUE('S4 Impact'[BEV])))
+
+S4 Status =
+    SWITCH(TRUE(),
+      NOT HASONEVALUE('S4 Impact'[PeriodKey]), "Choose one period",
+      [S4 Recorded Units] = 0, "No BYD fuel mix for this period",
+      NOT [S4 Valid Scenario], "Choose one value per slider",
+      [S4 Starting Share] = 0, "Starting share is zero after applying the floor",
+      "Illustration using the selected period's fuel mix")
+
+// For comparisons to the recorded period only. Hide on forward-looking views.
+S4 Gap vs Fixed Tesla =
+    IF([S4 Valid Scenario], [S4 Scenario Units] - SELECTEDVALUE('S4 Impact'[TeslaUnits]))
